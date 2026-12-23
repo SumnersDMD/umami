@@ -4,20 +4,7 @@
     "app": {
       "root": ".",
       "framework": "nextjs",
-      "installCommand": "npx --yes pnpm@12.3.4 install --frozen-lockfile",
-      "bindings": [
-        { "type": "service", "service": "mcp", "format": "url", "env": "MCP_URL" }
-      ]
-    },
-    "mcp": {
-      "root": "packages/mcp",
-      "runtime": "node",
-      "entrypoint": "src/service.ts",
-      "buildCommand": "npx --yes pnpm@12.3.4 --filter @umami/api-client build && npx --yes pnpm@12.3.4 run build",
-      "installCommand": "npx --yes pnpm@12.3.4 install --frozen-lockfile",
-      "bindings": [
-        { "type": "service", "service": "app", "format": "url", "env": "UMAMI_APP_URL" }
-      ]
+      "installCommand": "npx --yes pnpm@12.3.4 install --frozen-lockfile"
     }
   },
   "rewrites": [
