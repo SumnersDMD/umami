@@ -1,3 +1,5 @@
+# Keep traced Next.js files available while Vercel packages both services.
+nodeLinker: hoisted
 packages:
   - '**'
   - '!dist'
