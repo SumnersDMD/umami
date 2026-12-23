@@ -1,4 +1,25 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npx --yes pnpm@12.3.4 install --frozen-lockfile"
+  "services": {
+    "app": {
+      "root": ".",
+      "framework": "nextjs",
+      "installCommand": "npx --yes pnpm@12.3.4 install --frozen-lockfile",
+      "bindings": [
+        { "type": "service", "service": "mcp", "format": "url", "env": "MCP_URL" }
+      ]
+    },
+    "mcp": {
+      "root": "packages/mcp",
+      "runtime": "node",
+      "entrypoint": "src/service.ts",
+      "installCommand": "npx --yes pnpm@12.3.4 install --frozen-lockfile",
+      "bindings": [
+        { "type": "service", "service": "app", "format": "url", "env": "UMAMI_APP_URL" }
+      ]
+    }
+  },
+  "rewrites": [
+    { "source": "/(.*)", "destination": { "service": "app" } }
+  ]
 }

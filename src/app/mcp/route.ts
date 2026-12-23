@@ -52,6 +52,36 @@ async function handle(request: Request) {
   }
 
   const requestId = uuid();
+  const service = process.env.MCP_URL;
+  if (service) {
+    // Only forward protocol headers and identity verified by this route.
+    const headers = new Headers({
+      authorization: `Bearer ${auth.authInfo.token}`,
+      'x-umami-client-id': auth.authInfo.clientId,
+      'x-umami-user-id': auth.userId,
+      'x-umami-request-id': requestId,
+    });
+    for (const name of [
+      'accept',
+      'content-type',
+      'mcp-protocol-version',
+      'mcp-session-id',
+      'last-event-id',
+    ]) {
+      const value = request.headers.get(name);
+      if (value) headers.set(name, value);
+    }
+    return fetch(new URL('mcp', service.replace(/\/?$/, '/')), {
+      method: request.method,
+      headers,
+      body: request.body ? await request.arrayBuffer() : undefined,
+      signal: request.signal,
+      redirect: 'error',
+      cache: 'no-store',
+    });
+  }
+
+  // Non-services installations keep the embedded handler.
   const authInfo = { ...auth.authInfo, extra: { ...auth.authInfo.extra, requestId } };
 
   return handler.fetch(request, { authInfo });

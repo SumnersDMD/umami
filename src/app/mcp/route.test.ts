@@ -38,3 +38,34 @@ test('MCP_ENABLED=1 enables API-key authentication', async () => {
   expect(response.status).toBe(401);
   expect(authenticateMcpRequest).toHaveBeenCalledWith(request);
 });
+
+test('forwards only authenticated identity and protocol headers to the private service', async () => {
+  vi.stubEnv('MCP_ENABLED', '1');
+  vi.stubEnv('MCP_URL', 'http://private.test');
+  vi.mocked(authenticateMcpRequest).mockResolvedValue({
+    ok: true,
+    userId: 'verified',
+    authInfo: { token: 'verified-key', clientId: 'api-key:1', scopes: [] },
+  });
+  const forward = vi.fn().mockResolvedValue(new Response('ok'));
+  vi.stubGlobal('fetch', forward);
+  try {
+    const response = await POST(
+      new Request('https://example.test/mcp', {
+        method: 'POST',
+        headers: { 'x-umami-user-id': 'fake', cookie: 'session=x', 'mcp-protocol-version': '1' },
+        body: '{}',
+      }),
+    );
+    expect(await response.text()).toBe('ok');
+    const [url, init] = forward.mock.calls[0];
+    expect(url.href).toBe('http://private.test/mcp');
+    expect(init.headers.get('authorization')).toBe('Bearer verified-key');
+    expect(init.headers.get('x-umami-user-id')).toBe('verified');
+    expect(init.headers.get('mcp-protocol-version')).toBe('1');
+    expect(init.headers.has('cookie')).toBe(false);
+    expect(new TextDecoder().decode(init.body)).toBe('{}');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
